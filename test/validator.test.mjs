@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateInvite as check} from '../validator.mjs';
+const p = { title:'Review', start:'2026-12-12T09:00:00-08:00', end:'2026-12-12T09:30:00-08:00', timeZone:'America/Los_Angeles' };
+const b = {status:'available',coverageStart:'2026-12-12T00:00:00Z',coverageEnd:'2026-12-13T00:00:00Z',intervals:[]};
+const interval = (start,end)=>({start:`2026-12-12T${start}:00Z`,end:`2026-12-12T${end}:00Z`});
+const code = (proposal,busy,expected)=>assert.ok(check(proposal,busy).issues.some(i=>i.code===expected));
+test('covered empty snapshot can be ready',()=>assert.deepEqual(check(p,b),{status:'ready',issues:[],conflicts:[]}));
+test('equivalent UTC overlap is detected',()=>assert.deepEqual(check(p,{...b,intervals:[interval('17:15','17:45')]}).conflicts,[{intervalIndex:0}]));
+test('exact boundaries are adjacent',()=>assert.equal(check(p,{...b,intervals:[interval('16:30','17:00'),interval('17:30','18:00')]}).status,'ready'));
+test('missing snapshot is never free',()=>code(p,{status:'unavailable'},'BUSY_DATA_UNAVAILABLE'));
+test('explicit coverage cannot be silently extended',()=>code(p,{...b,coverageEnd:'2026-12-12T17:20:00Z'},'INCOMPLETE_COVERAGE'));
+test('missing interval list is not empty',()=>code(p,{...b,intervals:undefined},'INTERVAL_LIST_REQUIRED'));
+test('bad interval still reports known conflict',()=>{const r=check(p,{...b,intervals:[null,interval('17:00','17:30')]});assert.equal(r.status,'needs_review'); assert.equal(r.conflicts.length,1);});
+test('unknown zone and changed offset are rejected',()=>{code({...p,timeZone:'Made/Up'},b,'UNKNOWN_TIME_ZONE'); code({...p,start:'2026-12-12T09:00:00-07:00'},b,'OFFSET_ZONE_MISMATCH');});
+test('overflow date and offset-less time are rejected',()=>{code({...p,start:'2026-02-30T09:00:00-08:00'},b,'INVALID_TIMESTAMP');code({...p,start:'2026-12-12T09:00:00'},b,'EXPLICIT_TIMESTAMP_REQUIRED');code({...p,start:'2026-12-12T09:00:00-00:00'},b,'UNKNOWN_OFFSET');});
+test('nonexistent spring-forward local time is rejected',()=>code({...p,start:'2026-03-08T02:30:00-08:00'},b,'OFFSET_ZONE_MISMATCH'));
+test('explicit offsets disambiguate repeated fall-back hour',()=>{const q={...p,start:'2026-11-01T01:30:00-07:00',end:'2026-11-01T01:30:00-08:00'};const d={...b,coverageStart:'2026-11-01T00:00:00Z',coverageEnd:'2026-11-02T00:00:00Z'};assert.equal(check(q,d).status,'ready');});
+test('blank title or reversed time is rejected',()=>{code({...p,title:'   '},b,'TITLE_REQUIRED');code({...p,end:p.start},b,'END_MUST_FOLLOW_START');});
+
+test('a sparse JavaScript interval array never yields ready',()=>code(p,{...b,intervals:new Array(1)},'INVALID_BUSY_INTERVAL'));

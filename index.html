@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invite Check | Calendar preflight</title><link rel="stylesheet" href="./style.css">
+<main>
+<header><p class="kicker">INVITE CHECK / CALENDAR PREFLIGHT</p><h1>Check before you send.</h1><p class="lede">Give the validator a proposed invite and a snapshot of busy times. It checks for overlaps and missing evidence. It never sends an invite.</p></header>
+<section aria-label="Example scenarios" class="examples"><span>Try a sample</span><button type="button" data-case="overlap">Overlap</button><button type="button" data-case="adjacent">Adjacent</button><button type="button" data-case="zone">Wrong offset</button><button type="button" data-case="unknown">Missing data</button></section>
+<form id="check"><div class="inputs"><label for="proposal">01 / Proposed invite<textarea id="proposal" spellcheck="false" required></textarea></label><label for="busy">02 / Busy snapshot<textarea id="busy" spellcheck="false" required></textarea></label></div><button class="primary">Validate invite</button><span class="note">Runs locally in this tab. No data is sent.</span></form>
+<section class="result" aria-live="polite" aria-atomic="true"><div><p class="kicker">03 / VERDICT</p><h2 id="verdict">Waiting for an invite</h2><ul id="reasons"></ul></div><pre id="output" aria-label="Machine-readable result"></pre></section>
+<footer>DSW Enterprises · Agent Stack 48 · Uses synthetic data in all examples</footer>
+</main><script type="module" src="./demo.mjs"></script></html>
